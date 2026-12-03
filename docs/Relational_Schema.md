@@ -6,7 +6,7 @@ Primary Key: {PID}
 
 Foreign Key: {}
 
-**Patient(PID)**
+**Patient(PID, roomNum, checkIn, checkOut)**
 
 Primary Key: {PID}
 
