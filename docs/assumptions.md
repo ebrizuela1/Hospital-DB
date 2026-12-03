@@ -1,0 +1,1 @@
+We mapped both the nurse and physician into one table named employee. Thought it would be simpler to enforce checks with the employee title for things referencing specifically nurse/physician.
