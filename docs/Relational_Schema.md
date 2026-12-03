@@ -12,11 +12,11 @@ Primary Key: {PID}
 
 Foreign Key: {PID references Person(PID), roomNum references Room(roomNum)}
 
-**Employee(PID, certNumber, title)**
+**Employee(PID, certificationNumber, title)**
 
 Primary Key: {PID}
 
-Foreign Key: {}
+Foreign Key: {PID references Person(PID)}
 
 **FieldOfExpertise(PID, field)**
 
@@ -28,17 +28,17 @@ Foreign Key: {PID references Employee(PID)}
 # Expenses
 
 
-**Invoice(accountNum, PID, issueDate, endDate, startDate)**
+**Invoice(accountNumber, PID, issueDate, endDate, startDate)**
 
-Primary Key: {accountNum}
+Primary Key: {accountNumber}
 
 Foreign Key: {PID references Patient(PID)}
 
-**Payable(payableID, accountNum, amount, description, date)**
+**Payable(payableID, accountNumber, amount, description, date)**
 
 Primary Key: {payableID}
 
-Foreign Key: {accountNum references Invoice(accountNum)}
+Foreign Key: {accountNumber references Invoice(accountNumber)}
 
 **Payment(paymentID, PID, date, amount)**
 
@@ -48,23 +48,23 @@ Foreign Key: {PID references Patient(PID)}
 
 **HealthRecord(recordID, PID, description, diagnoseDate, status, detailsDisease)**
 
-Primary Key:{recordID, PID}
+Primary Key: {recordID, PID}
 
-Foreign Key:{PID referenceea Patient(PID)}
+Foreign Key: {PID references Patient(PID)}
 
 ## Medical Treatment
 
-**Medication(medID, payableID, type)**
+**Medication(medicationID, payableID, type)**
 
-Primary Key: {medID}
+Primary Key: {medicationID}
 
 Foreign Key: {payableID references Payable(payableID)}
 
-**Room(RoomNum, capacity, nightlyFee, payableID, PID)**
+**Room(roomNum, capacity, nightlyFee, payableID)**
 
-Primary Key: {RoomNum}
+Primary Key: {roomNum}
 
-Foreign Key: {payableID references Payable(payableID), PID references Patient(PID)}
+Foreign Key: {payableID references Payable(payableID)}
 
 **Instruction(code, payableID, description, fee)**
 
@@ -74,11 +74,11 @@ Foreign Key: {payableID references Payable(payableID)}
 
 ## Actions
 
-**Administer(medID, patientID, nurseID, amount, date)**
+**Administer(medicationID, patientID, nurseID, amount, date)**
 
-Primary Key: {medID, patientID, nurseID}
+Primary Key: {medicationID, patientID, nurseID}
 
-Foreign Key: {medID references Medication(medID), patientID references Patient(PID), nurseID references Employee(PID)}
+Foreign Key: {medicationID references Medication(medicationID), patientID references Patient(PID), nurseID references Employee(PID)}
 
 **Execute(patientID, nurseID, instructionCode, status)**
 
@@ -86,11 +86,11 @@ Primary Key: {patientID, nurseID, instructionCode}
 
 Foreign Key: {patientID references Patient(PID), nurseID references Employee(PID), instructionCode references Instruction(code)}
 
-**Order(patientID, istructionCode, physicianID)**
+**Orders(patientID, instructionCode, physicianID)**
 
 Primary Key: {patientID, instructionCode, physicianID}
 
-Foregin Key: {patientID references Patient(PID), instructionCode references Instruction(code), physicianID references Employee(PID)}
+Foreign Key: {patientID references Patient(PID), instructionCode references Instruction(code), physicianID references Employee(PID)}
 
 **Monitor(patientID, physicianID, start, end)**
 
