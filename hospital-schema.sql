@@ -8,7 +8,9 @@ USE hospital;
 -- Person Entity
 CREATE TABLE IF NOT EXISTS Person(
 	PID VARCHAR(20) PRIMARY KEY,
-    phone_number VARCHAR(15),
+    name VARCHAR(20),
+    address VARCHAR(50),
+    phone_number VARCHAR(15)
 )ENGINE = innoDB;
 
 -- Patient Entity
@@ -33,9 +35,10 @@ CREATE TABLE IF NOT EXISTS Employee(
 
 -- Field of Expertise Entity
 CREATE TABLE IF NOT EXISTS FieldOfExpertise(
-	PID VARCHAR(20) PRIMARY KEY,
+	PID VARCHAR(20),
     field VARCHAR(20),
     
+    PRIMARY KEY (PID, field),
     FOREIGN KEY (PID) REFERENCES Employee(PID)
 )ENGINE = innoDB;
 
@@ -57,6 +60,8 @@ CREATE TABLE IF NOT EXISTS Invoice(
 )ENGINE = innoDB;
 
 -- Payable Entity
+-- Make have to include issue date to this table since account_num is not unique inside
+-- Invoice. 
 CREATE TABLE IF NOT EXISTS Payable(
 	payable_id VARCHAR(20) PRIMARY KEY,
     account_num VARCHAR(20),
@@ -103,7 +108,7 @@ CREATE TABLE IF NOT EXISTS Medication(
 
 -- Room Entity
 CREATE TABLE IF NOT EXISTS Room(
-	room_num VARCHAR(20) PRIMARY KEY,
+	room_num VARCHAR(5) PRIMARY KEY,
     capacity INT,
     nightly_fee DECIMAL(10, 2),
     payable_id VARCHAR(20),
@@ -134,11 +139,11 @@ CREATE TABLE IF NOT EXISTS Administer(
     patient_id VARCHAR(20),
     nurse_id VARCHAR(20),
     amount VARCHAR(20),
-    date DATE,
+    date DATETIME,
     
     PRIMARY KEY(medication_id, patient_id, nurse_id, date),
     FOREIGN KEY (medication_id) REFERENCES Medication(medication_id),
-    FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
+    FOREIGN KEY (patient_id) REFERENCES Patient(PID),
     FOREIGN KEY (nurse_id) REFERENCES Employee(PID)
 )ENGINE = innoDB;
 
@@ -151,7 +156,7 @@ CREATE TABLE IF NOT EXISTS Execution(
     
     PRIMARY KEY(patient_id, nurse_id, instruction_code),
     
-    FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
+    FOREIGN KEY (patient_id) REFERENCES Patient(PID),
     FOREIGN KEY (nurse_id) REFERENCES Employee(PID),
     FOREIGN KEY (instruction_code) REFERENCES Instruction(code)
 )ENGINE = innoDB;
@@ -166,21 +171,22 @@ CREATE TABLE IF NOT EXISTS Orders(
     
     PRIMARY KEY(patient_id, instruction_code, physician_id),
     
-    FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
+    FOREIGN KEY (patient_id) REFERENCES Patient(PID),
     FOREIGN KEY (physician_id) REFERENCES Employee(PID),
     FOREIGN KEY (instruction_code) REFERENCES Instruction(code)
 )ENGINE = innoDB;
 
 -- Monitor Entity
+    -- Every monitoring session needs a start date NOT NULL
 CREATE TABLE IF NOT EXISTS Monitor(
     patient_id VARCHAR(20),
 	physician_id VARCHAR(20),
-    start DATE,
+    start DATE NOT NULL, 
     end DATE NULL, -- Monitoring may still be in session
 	
-    PRIMARY KEY(patient_id, physician_id),
+    PRIMARY KEY(patient_id, physician_id, start),
     
-    FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
+    FOREIGN KEY (patient_id) REFERENCES Patient(PID),
     FOREIGN KEY (physician_id) REFERENCES Employee(PID)
 )ENGINE = innoDB;
 
