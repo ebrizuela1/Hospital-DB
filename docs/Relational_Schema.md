@@ -30,15 +30,15 @@ Foreign Key: {PID references Employee(PID)}
 
 **Invoice(accountNumber, PID, issueDate, endDate, startDate)**
 
-Primary Key: {accountNumber}
+Primary Key: {accountNumber, issueDate}
 
 Foreign Key: {PID references Patient(PID)}
 
-**Payable(payableID, accountNumber, amount, description, date)**
+**Payable(payableID, accountNumber, issueDate, amount, description, date)**
 
 Primary Key: {payableID}
 
-Foreign Key: {accountNumber references Invoice(accountNumber)}
+Foreign Key: {(accountNumber, issueDate) references Invoice(accountNumber, issueDate)}
 
 **Payment(paymentID, PID, date, amount)**
 
@@ -76,7 +76,7 @@ Foreign Key: {payableID references Payable(payableID)}
 
 **Administer(medicationID, patientID, nurseID, amount, date)**
 
-Primary Key: {medicationID, patientID, nurseID}
+Primary Key: {medicationID, patientID, nurseID, date} -> Added date since a physician can administer same medicine multiple times a day
 
 Foreign Key: {medicationID references Medication(medicationID), patientID references Patient(PID), nurseID references Employee(PID)}
 
