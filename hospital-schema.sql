@@ -8,20 +8,22 @@ USE hospital;
 -- Person Entity
 CREATE TABLE IF NOT EXISTS Person(
 	PID VARCHAR(20) PRIMARY KEY,
-    name VARCHAR(20),
+    name VARCHAR(50),
     address VARCHAR(50),
     phone_number VARCHAR(15)
 )ENGINE = innoDB;
 
 -- Patient Entity
+    -- removed room_num FK since Room table has not been created yet, 
+    -- we cannot simply change the order of table creation since Room also references 
+    -- Patient. ALTER table needed (after Room is created)
 CREATE TABLE IF NOT EXISTS Patient(
 	PID VARCHAR(20) PRIMARY KEY,
     room_num VARCHAR(5),
     check_in DATETIME,
     check_out DATETIME,
     
-    FOREIGN KEY (PID) REFERENCES Person(PID),
-    FOREIGN KEY (room_num) REFERENCES Room(room_num)
+    FOREIGN KEY (PID) REFERENCES Person(PID)
 )ENGINE = innoDB;
 
 -- Employee Entity
@@ -33,7 +35,7 @@ CREATE TABLE IF NOT EXISTS Employee(
     FOREIGN KEY (PID) REFERENCES Person(PID)
 )ENGINE = innoDB;
 
--- Field of Expertise Entity
+-- Field of Expertise Attribute
 CREATE TABLE IF NOT EXISTS FieldOfExpertise(
 	PID VARCHAR(20),
     field VARCHAR(20),
@@ -60,19 +62,19 @@ CREATE TABLE IF NOT EXISTS Invoice(
 )ENGINE = innoDB;
 
 -- Payable Entity
--- Make have to include issue date to this table since account_num is not unique inside
--- Invoice. 
+-- Included issue_date, to be part of the composite FK (account_num, issue_date)
 CREATE TABLE IF NOT EXISTS Payable(
 	payable_id VARCHAR(20) PRIMARY KEY,
     account_num VARCHAR(20),
+    issue_date DATE,
     amount DECIMAL(10, 2),
     description VARCHAR(100),
     date DATE,
     
-    FOREIGN KEY (account_num) REFERENCES Invoice(account_num)
+    FOREIGN KEY (account_num, issue_date) REFERENCES Invoice(account_num, issue_date)
 )ENGINE = innoDB;
 
--- Payment Entity
+-- Payment Weak Entity
 CREATE TABLE IF NOT EXISTS Payment(
 	payment_id VARCHAR(20),
     PID VARCHAR(20),
@@ -83,11 +85,11 @@ CREATE TABLE IF NOT EXISTS Payment(
     FOREIGN KEY (PID) REFERENCES Patient(PID)
 )ENGINE = innoDB;
 
--- Health Record Entity
+-- Health Record Weak Entity
 CREATE TABLE IF NOT EXISTS HealthRecord(
 	record_id VARCHAR(20),
     PID VARCHAR(20),
-    description VARCHAR(100),
+    description VARCHAR(300),
     diagnose_date DATE,
     status VARCHAR(10),
     details_disease VARCHAR(50),
@@ -116,6 +118,12 @@ CREATE TABLE IF NOT EXISTS Room(
     FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
 )ENGINE = innoDB;
 
+-- ALTER TABLE for Patient FK (room_num) only after Room table is created
+ALTER TABLE Patient
+ADD CONSTRAINT Patient_room
+FOREIGN KEY (room_num) REFERENCES Room(room_num);
+
+
 -- Instructions Entity
 CREATE TABLE IF NOT EXISTS Instruction(
 	code VARCHAR(20) PRIMARY KEY,
@@ -129,11 +137,9 @@ CREATE TABLE IF NOT EXISTS Instruction(
 
 -- ============ ACTIONS ===============================
 
--- Administer Entity
+-- Administer Relationship
     -- MODIFIED : primary key, a nurse can given the same patient 
     --            the same medication. added Date to primary key
-    --              Considering adding DATETIME to make more unique
-    --              since two administrations could happen in one day
 CREATE TABLE IF NOT EXISTS Administer(
 	medication_id VARCHAR(20),
     patient_id VARCHAR(20),
@@ -147,7 +153,7 @@ CREATE TABLE IF NOT EXISTS Administer(
     FOREIGN KEY (nurse_id) REFERENCES Employee(PID)
 )ENGINE = innoDB;
 
--- Execute Entity
+-- Execution Relationship
 CREATE TABLE IF NOT EXISTS Execution(
     patient_id VARCHAR(20),
     nurse_id VARCHAR(20),
@@ -162,7 +168,7 @@ CREATE TABLE IF NOT EXISTS Execution(
 )ENGINE = innoDB;
 
 
--- Orders
+-- Orders Relationship
 CREATE TABLE IF NOT EXISTS Orders(
     patient_id VARCHAR(20),
     instruction_code VARCHAR(20),
@@ -176,7 +182,7 @@ CREATE TABLE IF NOT EXISTS Orders(
     FOREIGN KEY (instruction_code) REFERENCES Instruction(code)
 )ENGINE = innoDB;
 
--- Monitor Entity
+-- Monitor Relationship
     -- Every monitoring session needs a start date NOT NULL
 CREATE TABLE IF NOT EXISTS Monitor(
     patient_id VARCHAR(20),
