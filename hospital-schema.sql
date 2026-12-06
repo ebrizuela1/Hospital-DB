@@ -197,8 +197,44 @@ CREATE TABLE IF NOT EXISTS Monitor(
 )ENGINE = innoDB;
 
 
+-- =============== VIEWs , TRIGGERs, TRANSACTIONs =========================
+
+-- Invoice Total View 
+    -- one row per invoice will be the SUM of all payable linked to that invoice
+    -- We join Payable on BOTH issue_date AND account_num since the account number can be reused
+CREATE VIEW invoice_total AS
+SELECT i.account_num, i.issue_date, i.PID, i.start_date, i.end_date, COALESCE(SUM(p.amount), 0) as total_amount
+FROM Invoice i
+LEFT JOIN Payable p ON p.account_num = i.account_num AND p.issue_date = i.issue_date
+GROUP BY i.account_num, i.issue_date;
 
 
+-- total invoiced per patient
+CREATE VIEW patient_invoiced as 
+SELECT PID, SUM(total_amount) as total_invoiced
+FROM invoice_total
+GROUP BY PID;
+
+-- total paid by patient 
+CREATE VIEW patient_paid AS
+SELECT PID, SUM(amount) as total_paid
+FROM Payment
+GROUP BY PID;
+
+-- Patient Balance TOTAL using : ( patient_invoiced, patient_paid ) to calculate the difference
+    -- The balance of each patient will be BALANCE = TOTAL_INVOICED - TOTAL_PAYMENTS
+
+    -- patient_balance ( PID, name, total_invoiced, total_paid, balance)
+CREATE VIEW patient_balance AS
+SELECT p.PID, 
+        per.name,
+        COALESCE(i.total_invoiced, 0) as total_invoiced,
+        COALESCE(pd.total_paid, 0) as total_paid,
+        COALESCE(i.total_invoiced, 0) - COALESCE(pd.total_paid, 0) as balance
+FROM Patient p
+JOIN Person per ON per.PID = p.PID
+LEFT JOIN patient_invoiced i ON i.PID = p.PID
+LEFT JOIN patient_paid pd ON pd.PID = p.PID;
 
 
 
