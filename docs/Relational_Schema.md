@@ -80,7 +80,7 @@ Primary Key: {medicationID, patientID, nurseID}
 
 Foreign Key: {medicationID references Medication(medicationID), patientID references Patient(PID), nurseID references Employee(PID)}
 
-**Execute(patientID, nurseID, instructionCode, status)**
+**Execution(patientID, nurseID, instructionCode, status)**
 
 Primary Key: {patientID, nurseID, instructionCode}
 
