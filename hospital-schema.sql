@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS Person(
     -- Patient. ALTER table needed (after Room is created)
 CREATE TABLE IF NOT EXISTS Patient(
 	PID VARCHAR(20) PRIMARY KEY,
-    room_num VARCHAR(5),
+    room_num VARCHAR(5) NOT NULL,
     check_in DATETIME,
     check_out DATETIME,
     
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS Room(
 	room_num VARCHAR(5) PRIMARY KEY,
     capacity INT,
     nightly_fee DECIMAL(10, 2),
-    payable_id VARCHAR(20),
+    payable_id VARCHAR(20) NOT NULL,
         
     FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
 )ENGINE = innoDB;
