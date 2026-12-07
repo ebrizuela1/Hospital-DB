@@ -1,7 +1,7 @@
 USE hospital;
 
 -- =====================================================================
--- 1. PERSON (12 rows: 6 Patients + 6 Employees)
+-- 1. PERSON (16 rows: 6 Patients + 10 Employees)
 -- =====================================================================
 INSERT INTO Person (PID, name, address, phone_number) VALUES
 ('P001', 'Marcus Vance', '114 N State St, Chicago, IL', '312-555-0101'),
@@ -15,19 +15,33 @@ INSERT INTO Person (PID, name, address, phone_number) VALUES
 ('E003', 'Dr. Evelyn Chen', '902 W Taylor St, Chicago, IL', '312-555-0203'),
 ('E004', 'Dr. Lucas Morales', '940 W Harrison St, Chicago, IL', '312-555-0204'),
 ('E005', 'Nathaniel Brooks, RN', '1015 S Damen Ave, Chicago, IL', '312-555-0205'),
-('E006', 'Priya Nair, RN', '1120 W Polk St, Chicago, IL', '312-555-0206');
+('E006', 'Priya Nair, RN', '1120 W Polk St, Chicago, IL', '312-555-0206'),
+('E007', 'Dr. Grace Okafor', '1200 W Roosevelt Rd, Chicago, IL', '312-555-0207'),
+('E008', 'Dr. Samuel Ortiz', '1310 S Halsted St, Chicago, IL', '312-555-0208'),
+('E009', 'Mei Tanaka, RN', '1425 W Fillmore St, Chicago, IL', '312-555-0209'),
+('E010', 'Jordan Ellis, RN', '1530 S Racine Ave, Chicago, IL', '312-555-0210');
 
 
 -- =====================================================================
--- 2. EMPLOYEE (6 rows: 3 Physicians, 3 Nurses)
+-- 2a. PHYSICIAN (5 rows)
 -- =====================================================================
-INSERT INTO Employee (PID, certification_num, title) VALUES
-('E001', 'MD-IL-88410', 'Physician'),
-('E002', 'RN-IL-44102', 'Nurse'),
-('E003', 'MD-IL-88425', 'Physician'),
-('E004', 'MD-IL-88439', 'Physician'),
-('E005', 'RN-IL-44118', 'Nurse'),
-('E006', 'RN-IL-44134', 'Nurse');
+INSERT INTO Physician (PID, certification_num) VALUES
+('E001', 'MD-IL-88410'),
+('E003', 'MD-IL-88425'),
+('E004', 'MD-IL-88439'),
+('E007', 'MD-IL-88452'),
+('E008', 'MD-IL-88467');
+
+
+-- =====================================================================
+-- 2b. NURSE (5 rows)
+-- =====================================================================
+INSERT INTO Nurse (PID, certification_num) VALUES
+('E002', 'RN-IL-44102'),
+('E005', 'RN-IL-44118'),
+('E006', 'RN-IL-44134'),
+('E009', 'RN-IL-44147'),
+('E010', 'RN-IL-44159');
 
 
 -- =====================================================================
@@ -55,24 +69,34 @@ INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, d
 -- =====================================================================
 -- 5. ROOM (5 rows)
 -- =====================================================================
-INSERT INTO Room (room_num, capacity, nightly_fee, payable_id) VALUES
-('101', 2, 500.00, 'PAYB-001'),
-('102', 2, 600.00, 'PAYB-002'),
-('201', 1, 800.00, 'PAYB-003'),
-('202', 3, 450.00, 'PAYB-004'),
-('301', 1, 600.00, 'PAYB-005');
+INSERT INTO Room (room_num, capacity, nightly_fee) VALUES
+('101', 2, 500.00),
+('102', 2, 600.00),
+('201', 1, 800.00),
+('202', 3, 450.00),
+('301', 1, 600.00);
 
 
 -- =====================================================================
--- 6. PATIENT (6 rows; P001 has check_out = NULL for active stay & Transaction 3)
+-- 6. PATIENT (6 rows)
 -- =====================================================================
-INSERT INTO Patient (PID, room_num, check_in, check_out) VALUES
-('P001', '101', '2026-12-01 08:30:00', NULL),
-('P002', '102', '2026-12-01 10:00:00', NULL),
-('P003', '201', '2026-12-02 14:15:00', NULL),
-('P004', '202', '2026-12-01 09:00:00', '2026-12-03 11:00:00'),
-('P005', '202', '2026-12-02 16:00:00', NULL),
-('P006', '301', '2026-12-03 07:45:00', NULL);
+INSERT INTO Patient (PID) VALUES
+('P001'), ('P002'), ('P003'), ('P004'), ('P005'), ('P006');
+
+
+-- =====================================================================
+-- 6b. STAY (9 rows; P001 has check_out = NULL for active stay & Transaction 3)
+-- =====================================================================
+INSERT INTO Stay (PID, room_num, check_in, check_out, payable_id) VALUES
+('P001', '101', '2026-11-29 08:30:00', '2026-12-02 10:00:00', 'PAYB-001'),
+('P002', '102', '2026-11-30 10:00:00', '2026-12-02 09:00:00', 'PAYB-002'),
+('P003', '201', '2026-11-30 14:15:00', '2026-12-03 11:30:00', 'PAYB-003'),
+('P004', '202', '2026-12-01 09:00:00', '2026-12-03 11:00:00', 'PAYB-004'),
+('P006', '301', '2026-12-01 07:45:00', '2026-12-04 10:00:00', 'PAYB-005'),
+('P002', '101', '2026-12-02 09:00:00', NULL, NULL),
+('P005', '202', '2026-12-02 16:00:00', NULL, NULL),
+('P003', '202', '2026-12-03 12:00:00', NULL, NULL),
+('P001', '101', '2026-12-05 08:00:00', NULL, NULL);
 
 
 -- =====================================================================
@@ -88,7 +112,7 @@ INSERT INTO Invoice (account_num, PID, issue_date, start_date, end_date) VALUES
 
 
 -- =====================================================================
--- 8. LINK INITIAL ROOM PAYABLES & ADD MEDICATION / INSTRUCTION PAYABLES (15 rows total)
+-- 8. LINK INITIAL ROOM PAYABLES & ADD MEDICATION / INSTRUCTION PAYABLES (16 rows total)
 -- =====================================================================
 UPDATE Payable SET account_num = 'ACC-101', issue_date = '2026-12-01' WHERE payable_id = 'PAYB-001';
 UPDATE Payable SET account_num = 'ACC-102', issue_date = '2026-12-01' WHERE payable_id = 'PAYB-002';
@@ -99,6 +123,7 @@ UPDATE Payable SET account_num = 'ACC-101', issue_date = '2026-12-03' WHERE paya
 INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date) VALUES
 -- Medication payables
 ('PAYB-006', 'ACC-101', '2026-12-01', 120.00, 'Atorvastatin 20mg Supply', '2026-12-02'),
+('PAYB-016', 'ACC-101', '2026-12-01', 120.00, 'Atorvastatin 20mg Supply', '2026-12-02'),
 ('PAYB-007', 'ACC-102', '2026-12-01', 250.00, 'Ceftriaxone IV Infusion', '2026-12-02'),
 ('PAYB-008', 'ACC-103', '2026-12-02', 310.00, 'Levetiracetam Anti-Seizure Dose', '2026-12-03'),
 ('PAYB-009', 'ACC-104', '2026-12-01', 85.00, 'Ibuprofen 600mg Prescription', '2026-12-02'),
@@ -138,35 +163,35 @@ INSERT INTO HealthRecord (record_id, PID, description, diagnose_date, status, de
 -- =====================================================================
 -- 11. MEDICATION (5 rows)
 -- =====================================================================
-INSERT INTO Medication (medication_id, payable_id, type) VALUES
-('MED-001', 'PAYB-006', 'Tablet'),
-('MED-002', 'PAYB-007', 'IV Drip'),
-('MED-003', 'PAYB-008', 'Capsule'),
-('MED-004', 'PAYB-009', 'Tablet'),
-('MED-005', 'PAYB-010', 'Inhaler');
+INSERT INTO Medication (medication_id, type) VALUES
+('MED-001', 'Tablet'),
+('MED-002', 'IV Drip'),
+('MED-003', 'Capsule'),
+('MED-004', 'Tablet'),
+('MED-005', 'Inhaler');
 
 
 -- =====================================================================
 -- 12. INSTRUCTION (5 rows; includes INS-01 used in Transaction 2)
 -- =====================================================================
-INSERT INTO Instruction (code, payable_id, description, fee) VALUES
-('INS-01', 'PAYB-011', '12-Lead Electrocardiogram (ECG)', 350.00),
-('INS-02', 'PAYB-012', 'Comprehensive Metabolic Panel', 420.00),
-('INS-03', 'PAYB-013', 'Cranial MRI Scan with Contrast', 950.00),
-('INS-04', 'PAYB-014', 'Lower Extremity X-Ray Series', 280.00),
-('INS-05', 'PAYB-015', 'Post-Op Physical Therapy Eval', 300.00);
+INSERT INTO Instruction (code, description, fee) VALUES
+('INS-01', '12-Lead Electrocardiogram (ECG)', 350.00),
+('INS-02', 'Comprehensive Metabolic Panel', 420.00),
+('INS-03', 'Cranial MRI Scan with Contrast', 950.00),
+('INS-04', 'Lower Extremity X-Ray Series', 280.00),
+('INS-05', 'Post-Op Physical Therapy Eval', 300.00);
 
 
 -- =====================================================================
 -- 13. ADMINISTER (6 rows)
 -- =====================================================================
-INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date) VALUES
-('MED-001', 'P001', 'E002', '20 mg', '2026-12-01 20:00:00'),
-('MED-001', 'P001', 'E002', '20 mg', '2026-12-02 20:00:00'),
-('MED-002', 'P002', 'E005', '1000 mg', '2026-12-02 08:00:00'),
-('MED-003', 'P003', 'E006', '500 mg', '2026-12-02 18:30:00'),
-('MED-004', 'P004', 'E002', '600 mg', '2026-12-01 12:00:00'),
-('MED-005', 'P005', 'E005', '2.5 mg', '2026-12-03 09:15:00');
+INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date, payable_id) VALUES
+('MED-001', 'P001', 'E002', '20 mg', '2026-12-01 20:00:00', 'PAYB-006'),
+('MED-001', 'P001', 'E002', '20 mg', '2026-12-02 20:00:00', 'PAYB-016'),
+('MED-002', 'P002', 'E005', '1000 mg', '2026-12-02 08:00:00', 'PAYB-007'),
+('MED-003', 'P003', 'E006', '500 mg', '2026-12-02 18:30:00', 'PAYB-008'),
+('MED-004', 'P004', 'E002', '600 mg', '2026-12-01 12:00:00', 'PAYB-009'),
+('MED-005', 'P005', 'E005', '2.5 mg', '2026-12-03 09:15:00', 'PAYB-010');
 
 
 -- =====================================================================
@@ -184,13 +209,13 @@ INSERT INTO Orders (patient_id, instruction_code, physician_id) VALUES
 -- =====================================================================
 -- 15. EXECUTION (6 rows)
 -- =====================================================================
-INSERT INTO Execution (patient_id, nurse_id, instruction_code, status) VALUES
-('P001', 'E002', 'INS-01', 'Completed'),
-('P002', 'E005', 'INS-02', 'Completed'),
-('P003', 'E006', 'INS-03', 'In Progress'),
-('P004', 'E002', 'INS-04', 'Completed'),
-('P005', 'E005', 'INS-02', 'Pending'),
-('P006', 'E006', 'INS-05', 'Completed');
+INSERT INTO Execution (patient_id, nurse_id, instruction_code, status, payable_id) VALUES
+('P001', 'E002', 'INS-01', 'Completed', 'PAYB-011'),
+('P002', 'E005', 'INS-02', 'Completed', 'PAYB-012'),
+('P003', 'E006', 'INS-03', 'Completed', 'PAYB-013'),
+('P004', 'E002', 'INS-04', 'Completed', 'PAYB-014'),
+('P005', 'E005', 'INS-02', 'Pending', NULL),
+('P006', 'E006', 'INS-05', 'Completed', 'PAYB-015');
 
 
 -- =====================================================================

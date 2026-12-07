@@ -14,24 +14,25 @@ CREATE TABLE IF NOT EXISTS Person(
 )ENGINE = innoDB;
 
 -- Patient Entity
-    -- removed room_num FK since Room table has not been created yet, 
-    -- we cannot simply change the order of table creation since Room also references 
-    -- Patient. ALTER table needed (after Room is created)
 CREATE TABLE IF NOT EXISTS Patient(
 	PID VARCHAR(20) PRIMARY KEY,
-    room_num VARCHAR(5) NOT NULL,
-    check_in DATETIME,
-    check_out DATETIME,
-    
+
     FOREIGN KEY (PID) REFERENCES Person(PID)
 )ENGINE = innoDB;
 
--- Employee Entity
-CREATE TABLE IF NOT EXISTS Employee(
+-- Physician Entity
+CREATE TABLE IF NOT EXISTS Physician(
 	PID VARCHAR(20) PRIMARY KEY,
     certification_num VARCHAR(20),
-    title VARCHAR(30),
-    
+
+    FOREIGN KEY (PID) REFERENCES Person(PID)
+)ENGINE = innoDB;
+
+-- Nurse Entity
+CREATE TABLE IF NOT EXISTS Nurse(
+	PID VARCHAR(20) PRIMARY KEY,
+    certification_num VARCHAR(20),
+
     FOREIGN KEY (PID) REFERENCES Person(PID)
 )ENGINE = innoDB;
 
@@ -41,7 +42,7 @@ CREATE TABLE IF NOT EXISTS FieldOfExpertise(
     field VARCHAR(20),
     
     PRIMARY KEY (PID, field),
-    FOREIGN KEY (PID) REFERENCES Employee(PID)
+    FOREIGN KEY (PID) REFERENCES Physician(PID)
 )ENGINE = innoDB;
 
 
@@ -101,41 +102,40 @@ CREATE TABLE IF NOT EXISTS HealthRecord(
 -- Medication Entity
 CREATE TABLE IF NOT EXISTS Medication(
 	medication_id VARCHAR(20) PRIMARY KEY,
-    payable_id VARCHAR(20),
-    type VARCHAR(10),
-    
-    
-    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
+    type VARCHAR(10)
 )ENGINE = innoDB;
 
 -- Room Entity
 CREATE TABLE IF NOT EXISTS Room(
 	room_num VARCHAR(5) PRIMARY KEY,
     capacity INT,
-    nightly_fee DECIMAL(10, 2),
-    payable_id VARCHAR(20) NOT NULL,
-        
-    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
+    nightly_fee DECIMAL(10, 2)
 )ENGINE = innoDB;
-
--- ALTER TABLE for Patient FK (room_num) only after Room table is created
-ALTER TABLE Patient
-ADD CONSTRAINT Patient_room
-FOREIGN KEY (room_num) REFERENCES Room(room_num);
 
 
 -- Instructions Entity
 CREATE TABLE IF NOT EXISTS Instruction(
 	code VARCHAR(20) PRIMARY KEY,
-    payable_id VARCHAR(20),
     description VARCHAR(100),
-    fee DECIMAL(10, 2),
-    
-    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
+    fee DECIMAL(10, 2)
 )ENGINE = innoDB;
 
 
 -- ============ ACTIONS ===============================
+
+-- Stay Relationship
+CREATE TABLE IF NOT EXISTS Stay(
+	PID VARCHAR(20),
+    room_num VARCHAR(5) NOT NULL,
+    check_in DATETIME,
+    check_out DATETIME NULL,
+    payable_id VARCHAR(20) NULL UNIQUE,
+
+    PRIMARY KEY (PID, check_in),
+    FOREIGN KEY (PID) REFERENCES Patient(PID),
+    FOREIGN KEY (room_num) REFERENCES Room(room_num),
+    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
+)ENGINE = innoDB;
 
 -- Administer Relationship
     -- MODIFIED : primary key, a nurse can given the same patient 
@@ -146,11 +146,13 @@ CREATE TABLE IF NOT EXISTS Administer(
     nurse_id VARCHAR(20),
     amount VARCHAR(20),
     date DATETIME,
-    
+    payable_id VARCHAR(20) NOT NULL UNIQUE,
+
     PRIMARY KEY(medication_id, patient_id, nurse_id, date),
     FOREIGN KEY (medication_id) REFERENCES Medication(medication_id),
     FOREIGN KEY (patient_id) REFERENCES Patient(PID),
-    FOREIGN KEY (nurse_id) REFERENCES Employee(PID)
+    FOREIGN KEY (nurse_id) REFERENCES Nurse(PID),
+    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
 )ENGINE = innoDB;
 
 -- Execution Relationship
@@ -159,12 +161,14 @@ CREATE TABLE IF NOT EXISTS Execution(
     nurse_id VARCHAR(20),
     instruction_code VARCHAR(20),
     status VARCHAR(20),
-    
+    payable_id VARCHAR(20) NULL UNIQUE,
+
     PRIMARY KEY(patient_id, nurse_id, instruction_code),
-    
+
     FOREIGN KEY (patient_id) REFERENCES Patient(PID),
-    FOREIGN KEY (nurse_id) REFERENCES Employee(PID),
-    FOREIGN KEY (instruction_code) REFERENCES Instruction(code)
+    FOREIGN KEY (nurse_id) REFERENCES Nurse(PID),
+    FOREIGN KEY (instruction_code) REFERENCES Instruction(code),
+    FOREIGN KEY (payable_id) REFERENCES Payable(payable_id)
 )ENGINE = innoDB;
 
 
@@ -178,7 +182,7 @@ CREATE TABLE IF NOT EXISTS Orders(
     PRIMARY KEY(patient_id, instruction_code, physician_id),
     
     FOREIGN KEY (patient_id) REFERENCES Patient(PID),
-    FOREIGN KEY (physician_id) REFERENCES Employee(PID),
+    FOREIGN KEY (physician_id) REFERENCES Physician(PID),
     FOREIGN KEY (instruction_code) REFERENCES Instruction(code)
 )ENGINE = innoDB;
 
@@ -193,7 +197,7 @@ CREATE TABLE IF NOT EXISTS Monitor(
     PRIMARY KEY(patient_id, physician_id, start),
     
     FOREIGN KEY (patient_id) REFERENCES Patient(PID),
-    FOREIGN KEY (physician_id) REFERENCES Employee(PID)
+    FOREIGN KEY (physician_id) REFERENCES Physician(PID)
 )ENGINE = innoDB;
 
 
@@ -242,7 +246,7 @@ DELIMITER //
 -- trg_check_room_capacity 
     -- Prevents assigning a patient to a room that has already reached its maximum capacity.
 CREATE TRIGGER trg_check_room_capacity
-BEFORE INSERT ON Patient
+BEFORE INSERT ON Stay
 FOR EACH ROW
 BEGIN
     DECLARE current_occupants INT;
@@ -253,7 +257,7 @@ BEGIN
     WHERE room_num = NEW.room_num;
 
     SELECT COUNT(*) INTO current_occupants
-    FROM Patient
+    FROM Stay
     WHERE room_num = NEW.room_num
       AND (check_out IS NULL OR check_out > NEW.check_in);
 

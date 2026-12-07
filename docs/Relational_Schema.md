@@ -1,18 +1,24 @@
 # People
 
-**Person(PID, address, phoneNumber, name)**
+**Person(PID, name, address, phone_number)**
 
 Primary Key: {PID}
 
 Foreign Key: {}
 
-**Patient(PID, roomNum, checkIn, checkOut)**
+**Patient(PID)**
 
 Primary Key: {PID}
 
-Foreign Key: {PID references Person(PID), roomNum references Room(roomNum)}
+Foreign Key: {PID references Person(PID)}
 
-**Employee(PID, certificationNumber, title)**
+**Physician(PID, certification_num)**
+
+Primary Key: {PID}
+
+Foreign Key: {PID references Person(PID)}
+
+**Nurse(PID, certification_num)**
 
 Primary Key: {PID}
 
@@ -22,78 +28,85 @@ Foreign Key: {PID references Person(PID)}
 
 Primary Key: {PID, field}
 
-Foreign Key: {PID references Employee(PID)}
+Foreign Key: {PID references Physician(PID)}
 
 
-# Expenses
+# Catalog
 
+**Room(room_num, capacity, nightly_fee)**
 
-**Invoice(accountNumber, PID, issueDate, endDate, startDate)**
+Primary Key: {room_num}
 
-Primary Key: {accountNumber, issueDate}
+Foreign Key: {}
 
-Foreign Key: {PID references Patient(PID)}
+**Medication(medication_id, type)**
 
-**Payable(payableID, accountNumber, issueDate, amount, description, date)**
+Primary Key: {medication_id}
 
-Primary Key: {payableID}
+Foreign Key: {}
 
-Foreign Key: {(accountNumber, issueDate) references Invoice(accountNumber, issueDate)}
-
-**Payment(paymentID, PID, date, amount)**
-
-Primary Key: {paymentID, PID}
-
-Foreign Key: {PID references Patient(PID)}
-
-**HealthRecord(recordID, PID, description, diagnoseDate, status, detailsDisease)**
-
-Primary Key: {recordID, PID}
-
-Foreign Key: {PID references Patient(PID)}
-
-## Medical Treatment
-
-**Medication(medicationID, payableID, type)**
-
-Primary Key: {medicationID}
-
-Foreign Key: {payableID references Payable(payableID)}
-
-**Room(roomNum, capacity, nightlyFee, payableID)**
-
-Primary Key: {roomNum}
-
-Foreign Key: {payableID references Payable(payableID)}
-
-**Instruction(code, payableID, description, fee)**
+**Instruction(code, description, fee)**
 
 Primary Key: {code}
 
-Foreign Key: {payableID references Payable(payableID)}
+Foreign Key: {}
 
-## Actions
 
-**Administer(medicationID, patientID, nurseID, amount, date)**
+# Billing
 
-Primary Key: {medicationID, patientID, nurseID, date} -> Added date since a physician can administer same medicine multiple times a day
+**Invoice(account_num, PID, issue_date, start_date, end_date)**
 
-Foreign Key: {medicationID references Medication(medicationID), patientID references Patient(PID), nurseID references Employee(PID)}
+Primary Key: {account_num, issue_date}
 
-**Execution(patientID, nurseID, instructionCode, status)**
+Foreign Key: {PID references Patient(PID)}
 
-Primary Key: {patientID, nurseID, instructionCode}
+**Payable(payable_id, account_num, issue_date, amount, description, date)**
 
-Foreign Key: {patientID references Patient(PID), nurseID references Employee(PID), instructionCode references Instruction(code)}
+Primary Key: {payable_id}
 
-**Orders(patientID, instructionCode, physicianID)**
+Foreign Key: {(account_num, issue_date) references Invoice(account_num, issue_date)}
 
-Primary Key: {patientID, instructionCode, physicianID}
+**Payment(payment_id, PID, date, amount)**
 
-Foreign Key: {patientID references Patient(PID), instructionCode references Instruction(code), physicianID references Employee(PID)}
+Primary Key: {payment_id, PID}
 
-**Monitor(patientID, physicianID, start, end)**
+Foreign Key: {PID references Patient(PID)}
 
-Primary Key: {patientID, physicianID}
+**HealthRecord(record_id, PID, description, diagnose_date, status, details_disease)**
 
-Foreign Key: {patientID references Patient(PID), physicianID references Employee(PID)}
+Primary Key: {record_id, PID}
+
+Foreign Key: {PID references Patient(PID)}
+
+
+# Actions
+
+**Stay(PID, room_num, check_in, check_out, payable_id)**
+
+Primary Key: {PID, check_in} -> a patient can have many stays (readmissions, room transfers)
+
+Foreign Key: {PID references Patient(PID), room_num references Room(room_num), payable_id references Payable(payable_id)}
+
+**Administer(medication_id, patient_id, nurse_id, amount, date, payable_id)**
+
+Primary Key: {medication_id, patient_id, nurse_id, date} -> date added since a nurse can administer the same medication to the same patient multiple times a day
+
+Foreign Key: {medication_id references Medication(medication_id), patient_id references Patient(PID), nurse_id references Nurse(PID), payable_id references Payable(payable_id)}
+
+**Execution(patient_id, nurse_id, instruction_code, status, payable_id)**
+
+Primary Key: {patient_id, nurse_id, instruction_code}
+
+Foreign Key: {patient_id references Patient(PID), nurse_id references Nurse(PID), instruction_code references Instruction(code), payable_id references Payable(payable_id)}
+
+**Orders(patient_id, instruction_code, physician_id)**
+
+Primary Key: {patient_id, instruction_code, physician_id}
+
+Foreign Key: {patient_id references Patient(PID), instruction_code references Instruction(code), physician_id references Physician(PID)}
+
+**Monitor(patient_id, physician_id, start, end)**
+
+Primary Key: {patient_id, physician_id, start} -> start added since a physician can have multiple monitoring cycles for the same patient
+
+Foreign Key: {patient_id references Patient(PID), physician_id references Physician(PID)}
