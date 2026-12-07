@@ -148,6 +148,35 @@ WHERE pb.total_invoiced > (
 )
 ORDER BY pb.balance DESC;
 
+-- 11 - Join Query
+-- Lists every individual payable item for each patient and whether it is a room, medication, or instruction charge
+SELECT 
+    per.name AS patient_name,
+    pay.payable_id,
+    pay.date,
+    pay.description,
+    pay.amount
+FROM Person per
+JOIN Invoice i ON per.PID = i.PID
+JOIN Payable pay ON pay.account_num = i.account_num AND pay.issue_date = i.issue_date
+LEFT JOIN RoomCharge rc ON pay.payable_id = rc.payable_id
+LEFT JOIN MedCharge mc ON pay.payable_id = mc.payable_id
+ORDER BY per.name, pay.date;
+
+-- 12 - Join Query
+-- Finds pairs of patients who shared a room, i.e. were assigned to the same room at overlapping times
+-- (a NULL check_out means the patient is still in the room)
+SELECT 
+    p1.room_num,
+    per1.name AS patient_1,
+    per2.name AS patient_2
+FROM Patient p1
+JOIN Patient p2 ON p1.room_num = p2.room_num AND p1.PID < p2.PID
+JOIN Person per1 ON p1.PID = per1.PID
+JOIN Person per2 ON p2.PID = per2.PID
+WHERE p1.check_in < COALESCE(p2.check_out, NOW())
+  AND p2.check_in < COALESCE(p1.check_out, NOW())
+ORDER BY p1.room_num;
 
 -- Transactions (commented out so queries can run without updating tables)
 /*
