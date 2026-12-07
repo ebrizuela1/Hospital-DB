@@ -56,17 +56,6 @@ INSERT INTO FieldOfExpertise (PID, field) VALUES
 
 
 -- =====================================================================
--- 4. INITIAL PAYABLES FOR ROOMS (5 rows, invoice linked after Invoice insert)
--- =====================================================================
-INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date) VALUES
-('PAYB-001', NULL, NULL, 1500.00, '3 Nights Accommodation - Room 101', '2026-12-02'),
-('PAYB-002', NULL, NULL, 1200.00, '2 Nights Accommodation - Room 102', '2026-12-02'),
-('PAYB-003', NULL, NULL, 2400.00, '3 Nights ICU Accommodation - Room 201', '2026-12-03'),
-('PAYB-004', NULL, NULL, 900.00, '2 Nights Standard Care - Room 202', '2026-12-03'),
-('PAYB-005', NULL, NULL, 1800.00, '3 Nights Private Suite - Room 301', '2026-12-04');
-
-
--- =====================================================================
 -- 5. ROOM (5 rows)
 -- =====================================================================
 INSERT INTO Room (room_num, capacity, nightly_fee) VALUES
@@ -78,25 +67,15 @@ INSERT INTO Room (room_num, capacity, nightly_fee) VALUES
 
 
 -- =====================================================================
--- 6. PATIENT (6 rows)
+-- 6. PATIENT (6 rows; P001 has check_out = NULL for active stay & Transaction 3)
 -- =====================================================================
-INSERT INTO Patient (PID) VALUES
-('P001'), ('P002'), ('P003'), ('P004'), ('P005'), ('P006');
-
-
--- =====================================================================
--- 6b. STAY (9 rows; P001 has check_out = NULL for active stay & Transaction 3)
--- =====================================================================
-INSERT INTO Stay (PID, room_num, check_in, check_out, payable_id) VALUES
-('P001', '101', '2026-11-29 08:30:00', '2026-12-02 10:00:00', 'PAYB-001'),
-('P002', '102', '2026-11-30 10:00:00', '2026-12-02 09:00:00', 'PAYB-002'),
-('P003', '201', '2026-11-30 14:15:00', '2026-12-03 11:30:00', 'PAYB-003'),
-('P004', '202', '2026-12-01 09:00:00', '2026-12-03 11:00:00', 'PAYB-004'),
-('P006', '301', '2026-12-01 07:45:00', '2026-12-04 10:00:00', 'PAYB-005'),
-('P002', '101', '2026-12-02 09:00:00', NULL, NULL),
-('P005', '202', '2026-12-02 16:00:00', NULL, NULL),
-('P003', '202', '2026-12-03 12:00:00', NULL, NULL),
-('P001', '101', '2026-12-05 08:00:00', NULL, NULL);
+INSERT INTO Patient (PID, room_num, check_in, check_out) VALUES
+('P001', '101', '2026-12-01 08:30:00', NULL),
+('P002', '102', '2026-12-01 10:00:00', NULL),
+('P003', '201', '2026-12-02 14:15:00', NULL),
+('P004', '202', '2026-12-01 09:00:00', '2026-12-03 11:00:00'),
+('P005', '202', '2026-12-02 16:00:00', NULL),
+('P006', '301', '2026-12-03 07:45:00', NULL);
 
 
 -- =====================================================================
@@ -112,15 +91,15 @@ INSERT INTO Invoice (account_num, PID, issue_date, start_date, end_date) VALUES
 
 
 -- =====================================================================
--- 8. LINK INITIAL ROOM PAYABLES & ADD MEDICATION / INSTRUCTION PAYABLES (16 rows total)
+-- 8. ROOM / MEDICATION / INSTRUCTION PAYABLES (16 rows total)
 -- =====================================================================
-UPDATE Payable SET account_num = 'ACC-101', issue_date = '2026-12-01' WHERE payable_id = 'PAYB-001';
-UPDATE Payable SET account_num = 'ACC-102', issue_date = '2026-12-01' WHERE payable_id = 'PAYB-002';
-UPDATE Payable SET account_num = 'ACC-103', issue_date = '2026-12-02' WHERE payable_id = 'PAYB-003';
-UPDATE Payable SET account_num = 'ACC-104', issue_date = '2026-12-01' WHERE payable_id = 'PAYB-004';
-UPDATE Payable SET account_num = 'ACC-101', issue_date = '2026-12-03' WHERE payable_id = 'PAYB-005';
-
 INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date) VALUES
+-- Room payables
+('PAYB-001', 'ACC-101', '2026-12-01', 1500.00, '3 Nights Accommodation - Room 101', '2026-12-02'),
+('PAYB-002', 'ACC-102', '2026-12-01', 1200.00, '2 Nights Accommodation - Room 102', '2026-12-02'),
+('PAYB-003', 'ACC-103', '2026-12-02', 2400.00, '3 Nights ICU Accommodation - Room 201', '2026-12-03'),
+('PAYB-004', 'ACC-104', '2026-12-01', 900.00, '2 Nights Standard Care - Room 202', '2026-12-03'),
+('PAYB-005', 'ACC-101', '2026-12-03', 1800.00, '3 Nights Private Suite - Room 301', '2026-12-04'),
 -- Medication payables
 ('PAYB-006', 'ACC-101', '2026-12-01', 120.00, 'Atorvastatin 20mg Supply', '2026-12-02'),
 ('PAYB-016', 'ACC-101', '2026-12-01', 120.00, 'Atorvastatin 20mg Supply', '2026-12-02'),
@@ -183,15 +162,49 @@ INSERT INTO Instruction (code, description, fee) VALUES
 
 
 -- =====================================================================
+-- 12a. ROOM CHARGE (5 rows)
+-- =====================================================================
+INSERT INTO RoomCharge (payable_id, room_num) VALUES
+('PAYB-001', '101'),
+('PAYB-002', '102'),
+('PAYB-003', '201'),
+('PAYB-004', '202'),
+('PAYB-005', '301');
+
+
+-- =====================================================================
+-- 12b. MED CHARGE (6 rows)
+-- =====================================================================
+INSERT INTO MedCharge (payable_id, medication_id) VALUES
+('PAYB-006', 'MED-001'),
+('PAYB-016', 'MED-001'),
+('PAYB-007', 'MED-002'),
+('PAYB-008', 'MED-003'),
+('PAYB-009', 'MED-004'),
+('PAYB-010', 'MED-005');
+
+
+-- =====================================================================
+-- 12c. INSTRUCTION CHARGE (5 rows)
+-- =====================================================================
+INSERT INTO InstructionCharge (payable_id, instruction_code) VALUES
+('PAYB-011', 'INS-01'),
+('PAYB-012', 'INS-02'),
+('PAYB-013', 'INS-03'),
+('PAYB-014', 'INS-04'),
+('PAYB-015', 'INS-05');
+
+
+-- =====================================================================
 -- 13. ADMINISTER (6 rows)
 -- =====================================================================
-INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date, payable_id) VALUES
-('MED-001', 'P001', 'E002', '20 mg', '2026-12-01 20:00:00', 'PAYB-006'),
-('MED-001', 'P001', 'E002', '20 mg', '2026-12-02 20:00:00', 'PAYB-016'),
-('MED-002', 'P002', 'E005', '1000 mg', '2026-12-02 08:00:00', 'PAYB-007'),
-('MED-003', 'P003', 'E006', '500 mg', '2026-12-02 18:30:00', 'PAYB-008'),
-('MED-004', 'P004', 'E002', '600 mg', '2026-12-01 12:00:00', 'PAYB-009'),
-('MED-005', 'P005', 'E005', '2.5 mg', '2026-12-03 09:15:00', 'PAYB-010');
+INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date) VALUES
+('MED-001', 'P001', 'E002', '20 mg', '2026-12-01 20:00:00'),
+('MED-001', 'P001', 'E002', '20 mg', '2026-12-02 20:00:00'),
+('MED-002', 'P002', 'E005', '1000 mg', '2026-12-02 08:00:00'),
+('MED-003', 'P003', 'E006', '500 mg', '2026-12-02 18:30:00'),
+('MED-004', 'P004', 'E002', '600 mg', '2026-12-01 12:00:00'),
+('MED-005', 'P005', 'E005', '2.5 mg', '2026-12-03 09:15:00');
 
 
 -- =====================================================================
@@ -209,13 +222,13 @@ INSERT INTO Orders (patient_id, instruction_code, physician_id) VALUES
 -- =====================================================================
 -- 15. EXECUTION (6 rows)
 -- =====================================================================
-INSERT INTO Execution (patient_id, nurse_id, instruction_code, status, payable_id) VALUES
-('P001', 'E002', 'INS-01', 'Completed', 'PAYB-011'),
-('P002', 'E005', 'INS-02', 'Completed', 'PAYB-012'),
-('P003', 'E006', 'INS-03', 'Completed', 'PAYB-013'),
-('P004', 'E002', 'INS-04', 'Completed', 'PAYB-014'),
-('P005', 'E005', 'INS-02', 'Pending', NULL),
-('P006', 'E006', 'INS-05', 'Completed', 'PAYB-015');
+INSERT INTO Execution (patient_id, nurse_id, instruction_code, status) VALUES
+('P001', 'E002', 'INS-01', 'Completed'),
+('P002', 'E005', 'INS-02', 'Completed'),
+('P003', 'E006', 'INS-03', 'In Progress'),
+('P004', 'E002', 'INS-04', 'Completed'),
+('P005', 'E005', 'INS-02', 'Pending'),
+('P006', 'E006', 'INS-05', 'Completed');
 
 
 -- =====================================================================

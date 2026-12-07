@@ -79,10 +79,9 @@ WHERE e.PID NOT IN (
 SELECT 
     p.PID AS patient_id,
     per.name AS patient_name,
-    s.room_num
+    p.room_num
 FROM Patient p
 JOIN Person per ON p.PID = per.PID
-LEFT JOIN Stay s ON p.PID = s.PID AND s.check_out IS NULL
 WHERE p.PID IN (
     SELECT PID
     FROM HealthRecord
@@ -95,23 +94,22 @@ WHERE p.PID IN (
 SELECT 
     p.PID AS patient_id,
     per_pat.name AS patient_name,
-    s.room_num,
+    p.room_num,
     hr.details_disease AS diagnosis,
     per_doc.name AS monitoring_physician,
     foe.field AS specialty,
     m.start AS monitoring_since
 FROM Patient p
 JOIN Person per_pat ON p.PID = per_pat.PID
-JOIN Stay s ON p.PID = s.PID
 JOIN HealthRecord hr ON p.PID = hr.PID
 JOIN Monitor m ON p.PID = m.patient_id
 JOIN Physician emp ON m.physician_id = emp.PID
 JOIN Person per_doc ON emp.PID = per_doc.PID
 LEFT JOIN FieldOfExpertise foe ON emp.PID = foe.PID
-WHERE s.check_out IS NULL
+WHERE p.check_out IS NULL
   AND hr.status = 'Ongoing'
   AND m.end IS NULL
-ORDER BY s.room_num, per_pat.name;
+ORDER BY p.room_num, per_pat.name;
 
 -- 9 - Aggregation Query & Join Query
 -- Calculates the total number of distinct patients and total instruction fees ordered by each physician
@@ -138,12 +136,12 @@ ORDER BY total_instruction_fees DESC;
 SELECT 
     pb.PID,
     pb.name AS patient_name,
-    s.room_num,
+    p.room_num,
     pb.total_invoiced,
     pb.total_paid,
     pb.balance
 FROM patient_balance pb
-LEFT JOIN Stay s ON pb.PID = s.PID AND s.check_out IS NULL
+JOIN Patient p ON pb.PID = p.PID
 WHERE pb.total_invoiced > (
     SELECT AVG(total_invoiced)
     FROM patient_balance
@@ -161,17 +159,17 @@ START TRANSACTION;
 INSERT INTO Person (PID, name, address, phone_number)
 VALUES ('P100', 'Elena Rostova', '742 Evergreen Ter, Chicago, IL', '773-555-5555');
 
-INSERT INTO Patient (PID)
-VALUES ('P100');
+INSERT INTO Patient (PID, room_num, check_in, check_out)
+VALUES ('P100', '101', '2026-12-01 09:00:00', '2026-12-04 11:00:00');
 
 INSERT INTO Invoice (account_num, PID, issue_date, start_date, end_date)
 VALUES ('ACC-900', 'P100', '2026-12-01', '2026-12-01', '2026-12-10');
 
 INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date)
-VALUES ('PAYB-900', 'ACC-900', '2026-12-01', 1800.00, '3 Nights Observation - Room 102', '2026-12-01');
+VALUES ('PAYB-900', 'ACC-900', '2026-12-01', 1500.00, '3 Nights Observation - Room 101', '2026-12-01');
 
-INSERT INTO Stay (PID, room_num, check_in, check_out, payable_id)
-VALUES ('P100', '102', '2026-12-01 09:00:00', '2026-12-04 11:00:00', 'PAYB-900');
+INSERT INTO RoomCharge (payable_id, room_num)
+VALUES ('PAYB-900', '101');
 
 COMMIT;
 
@@ -184,13 +182,16 @@ START TRANSACTION;
 INSERT INTO Orders (patient_id, instruction_code, physician_id)
 VALUES ('P100', 'INS-01', 'E001');
 
+INSERT INTO Execution (patient_id, nurse_id, instruction_code, status)
+VALUES ('P100', 'E002', 'INS-01', 'Completed');
+
 INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date)
 SELECT 'PAYB-901', 'ACC-900', '2026-12-01', fee, description, '2026-12-02'
 FROM Instruction
 WHERE code = 'INS-01';
 
-INSERT INTO Execution (patient_id, nurse_id, instruction_code, status, payable_id)
-VALUES ('P100', 'E002', 'INS-01', 'Completed', 'PAYB-901');
+INSERT INTO InstructionCharge (payable_id, instruction_code)
+VALUES ('PAYB-901', 'INS-01');
 
 COMMIT;
 
@@ -199,17 +200,9 @@ COMMIT;
     -- Roll back to the savepoint to waive the fee while keeping the discharge set.
 START TRANSACTION;
 
-UPDATE Stay
+UPDATE Patient
 SET check_out = '2026-12-06 11:00:00'
-WHERE PID = 'P001' AND check_out IS NULL;
-
--- post room charge for the stay
-INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date)
-VALUES ('PAYB-950', 'ACC-101', '2026-12-01', 500.00, '1 Night Accommodation - Room 101', '2026-12-06');
-
-UPDATE Stay
-SET payable_id = 'PAYB-950'
-WHERE PID = 'P001' AND check_in = '2026-12-05 08:00:00';
+WHERE PID = 'P001';
 
 SAVEPOINT patient_discharged;                           -- bookmark after discharge update
 
@@ -219,4 +212,5 @@ VALUES ('PAYB-999', 'ACC-101', '2026-12-01', 150.00, 'Late Checkout Fee', '2026-
 ROLLBACK TO SAVEPOINT patient_discharged;               -- fee undone, checkout is still confirmed
 
 COMMIT;
+
 */
