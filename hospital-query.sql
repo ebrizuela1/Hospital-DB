@@ -164,8 +164,7 @@ LEFT JOIN MedCharge mc ON pay.payable_id = mc.payable_id
 ORDER BY per.name, pay.date;
 
 -- 12 - Join Query
--- Finds pairs of patients who shared a room, i.e. were assigned to the same room at overlapping times
--- (a NULL check_out means the patient is still in the room)
+-- Finds pairs of patients who shared a room
 SELECT 
     p1.room_num,
     per1.name AS patient_1,
@@ -177,6 +176,44 @@ JOIN Person per2 ON p2.PID = per2.PID
 WHERE p1.check_in < COALESCE(p2.check_out, NOW())
   AND p2.check_in < COALESCE(p1.check_out, NOW())
 ORDER BY p1.room_num;
+
+-- 13 - Aggregation Query & Join Query
+-- Shows how many room charges each room has generated and the total revenue from each room
+SELECT 
+    r.room_num,
+    COUNT(rc.payable_id) AS num_charges,
+    COALESCE(SUM(pay.amount), 0) AS room_revenue
+FROM Room r
+LEFT JOIN RoomCharge rc ON r.room_num = rc.room_num
+LEFT JOIN Payable pay ON rc.payable_id = pay.payable_id
+GROUP BY r.room_num
+ORDER BY room_revenue DESC;
+
+-- 14 - Join Query
+-- Lists instructions that nurses have not yet completed, with the patient and nurse involved
+SELECT 
+    per_pat.name AS patient_name,
+    per_nurse.name AS nurse_name,
+    i.description AS instruction,
+    e.status
+FROM Execution e
+JOIN Person per_pat ON e.patient_id = per_pat.PID
+JOIN Person per_nurse ON e.nurse_id = per_nurse.PID
+JOIN Instruction i ON e.instruction_code = i.code
+WHERE e.status <> 'Completed';
+
+-- 15 - Nested Query
+-- Finds physicians who have not ordered any instructions for patients
+SELECT 
+    ph.PID AS physician_id,
+    per.name AS physician_name
+FROM Physician ph
+JOIN Person per ON ph.PID = per.PID
+WHERE NOT EXISTS (
+    SELECT *
+    FROM Orders o
+    WHERE o.physician_id = ph.PID
+);
 
 -- Transactions (commented out so queries can run without updating tables)
 /*
