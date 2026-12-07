@@ -56,7 +56,7 @@ INSERT INTO FieldOfExpertise (PID, field) VALUES
 
 
 -- =====================================================================
--- 5. ROOM (5 rows)
+-- 4. ROOM (5 rows)
 -- =====================================================================
 INSERT INTO Room (room_num, capacity, nightly_fee) VALUES
 ('101', 2, 500.00),
@@ -67,7 +67,7 @@ INSERT INTO Room (room_num, capacity, nightly_fee) VALUES
 
 
 -- =====================================================================
--- 6. PATIENT (6 rows; P001 has check_out = NULL for active stay & Transaction 3)
+-- 5. PATIENT (6 rows; P001 has check_out = NULL for active stay & Transaction 3)
 -- =====================================================================
 INSERT INTO Patient (PID, room_num, check_in, check_out) VALUES
 ('P001', '101', '2026-12-01 08:30:00', NULL),
@@ -79,7 +79,7 @@ INSERT INTO Patient (PID, room_num, check_in, check_out) VALUES
 
 
 -- =====================================================================
--- 7. INVOICE (6 rows; includes reused account_num 'ACC-101' on different dates)
+-- 6. INVOICE (6 rows; includes reused account_num 'ACC-101' on different dates)
 -- =====================================================================
 INSERT INTO Invoice (account_num, PID, issue_date, start_date, end_date) VALUES
 ('ACC-101', 'P001', '2026-12-01', '2026-12-01', '2026-12-15'),
@@ -91,7 +91,7 @@ INSERT INTO Invoice (account_num, PID, issue_date, start_date, end_date) VALUES
 
 
 -- =====================================================================
--- 8. ROOM / MEDICATION / INSTRUCTION PAYABLES (16 rows total)
+-- 7. ROOM / MEDICATION / INSTRUCTION PAYABLES (16 rows total)
 -- =====================================================================
 INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, date) VALUES
 -- Room payables
@@ -116,7 +116,7 @@ INSERT INTO Payable (payable_id, account_num, issue_date, amount, description, d
 
 
 -- =====================================================================
--- 9. PAYMENT (6 rows; all amounts validated by trg_prevent_overpayment)
+-- 8. PAYMENT (6 rows; all amounts validated by trg_prevent_overpayment)
 -- =====================================================================
 INSERT INTO Payment (payment_id, PID, date, amount) VALUES
 ('PMT-001', 'P001', '2026-12-03', 1000.00),
@@ -128,7 +128,7 @@ INSERT INTO Payment (payment_id, PID, date, amount) VALUES
 
 
 -- =====================================================================
--- 10. HEALTH RECORD (6 rows; weak entity keyed by record_id + PID)
+-- 9. HEALTH RECORD (6 rows; weak entity keyed by record_id + PID)
 -- =====================================================================
 INSERT INTO HealthRecord (record_id, PID, description, diagnose_date, status, details_disease) VALUES
 ('HR-001', 'P001', 'Patient admitted with chest tightness and elevated troponin levels.', '2026-12-01', 'Ongoing', 'Acute Coronary Syndrome'),
@@ -140,7 +140,7 @@ INSERT INTO HealthRecord (record_id, PID, description, diagnose_date, status, de
 
 
 -- =====================================================================
--- 11. MEDICATION (5 rows)
+-- 10. MEDICATION (5 rows)
 -- =====================================================================
 INSERT INTO Medication (medication_id, type) VALUES
 ('MED-001', 'Tablet'),
@@ -151,7 +151,7 @@ INSERT INTO Medication (medication_id, type) VALUES
 
 
 -- =====================================================================
--- 12. INSTRUCTION (5 rows; includes INS-01 used in Transaction 2)
+-- 11. INSTRUCTION (5 rows; includes INS-01 used in Transaction 2)
 -- =====================================================================
 INSERT INTO Instruction (code, description, fee) VALUES
 ('INS-01', '12-Lead Electrocardiogram (ECG)', 350.00),
@@ -162,7 +162,7 @@ INSERT INTO Instruction (code, description, fee) VALUES
 
 
 -- =====================================================================
--- 12a. ROOM CHARGE (5 rows)
+-- 11a. ROOM CHARGE (5 rows)
 -- =====================================================================
 INSERT INTO RoomCharge (payable_id, room_num) VALUES
 ('PAYB-001', '101'),
@@ -173,7 +173,7 @@ INSERT INTO RoomCharge (payable_id, room_num) VALUES
 
 
 -- =====================================================================
--- 12b. MED CHARGE (6 rows)
+-- 11b. MED CHARGE (6 rows)
 -- =====================================================================
 INSERT INTO MedCharge (payable_id, medication_id) VALUES
 ('PAYB-006', 'MED-001'),
@@ -185,7 +185,7 @@ INSERT INTO MedCharge (payable_id, medication_id) VALUES
 
 
 -- =====================================================================
--- 12c. INSTRUCTION CHARGE (5 rows)
+-- 11c. INSTRUCTION CHARGE (5 rows)
 -- =====================================================================
 INSERT INTO InstructionCharge (payable_id, instruction_code) VALUES
 ('PAYB-011', 'INS-01'),
@@ -196,7 +196,7 @@ INSERT INTO InstructionCharge (payable_id, instruction_code) VALUES
 
 
 -- =====================================================================
--- 13. ADMINISTER (6 rows)
+-- 12. ADMINISTER (6 rows)
 -- =====================================================================
 INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date) VALUES
 ('MED-001', 'P001', 'E002', '20 mg', '2026-12-01 20:00:00'),
@@ -208,7 +208,7 @@ INSERT INTO Administer (medication_id, patient_id, nurse_id, amount, date) VALUE
 
 
 -- =====================================================================
--- 14. ORDERS (6 rows)
+-- 13. ORDERS (6 rows)
 -- =====================================================================
 INSERT INTO Orders (patient_id, instruction_code, physician_id) VALUES
 ('P001', 'INS-01', 'E001'),
@@ -220,7 +220,7 @@ INSERT INTO Orders (patient_id, instruction_code, physician_id) VALUES
 
 
 -- =====================================================================
--- 15. EXECUTION (6 rows)
+-- 14. EXECUTION (6 rows)
 -- =====================================================================
 INSERT INTO Execution (patient_id, nurse_id, instruction_code, status) VALUES
 ('P001', 'E002', 'INS-01', 'Completed'),
@@ -232,7 +232,7 @@ INSERT INTO Execution (patient_id, nurse_id, instruction_code, status) VALUES
 
 
 -- =====================================================================
--- 16. MONITOR (6 rows)
+-- 15. MONITOR (6 rows)
 -- =====================================================================
 INSERT INTO Monitor (patient_id, physician_id, start, end) VALUES
 ('P001', 'E001', '2026-12-01', NULL),

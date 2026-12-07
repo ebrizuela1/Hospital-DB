@@ -14,9 +14,8 @@ CREATE TABLE IF NOT EXISTS Person(
 )ENGINE = innoDB;
 
 -- Patient Entity
-    -- removed room_num FK since Room table has not been created yet, 
-    -- we cannot simply change the order of table creation since Room also references 
-    -- Patient. ALTER table needed (after Room is created)
+    -- removed room_num FK since Room table has not been created yet.
+    -- ALTER table needed (after Room is created)
 CREATE TABLE IF NOT EXISTS Patient(
 	PID VARCHAR(20) PRIMARY KEY,
     room_num VARCHAR(5),
