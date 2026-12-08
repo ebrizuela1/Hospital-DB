@@ -107,9 +107,8 @@ FROM Patient p
 JOIN Person per_pat ON p.PID = per_pat.PID
 JOIN HealthRecord hr ON p.PID = hr.PID
 JOIN Monitor m ON p.PID = m.patient_id
-JOIN Physician emp ON m.physician_id = emp.PID
-JOIN Person per_doc ON emp.PID = per_doc.PID
-LEFT JOIN FieldOfExpertise foe ON emp.PID = foe.PID
+JOIN Person per_doc ON m.physician_id = per_doc.PID
+LEFT JOIN FieldOfExpertise foe ON m.physician_id = foe.PID
 WHERE p.check_out IS NULL
   AND hr.status = 'Ongoing'
   AND m.end IS NULL
@@ -119,16 +118,15 @@ ORDER BY p.room_num, per_pat.name;
 -- Calculates the total number of distinct patients and total instruction fees ordered by each physician
 -- filters to show physicians who have ordered at least 2 instructions
 SELECT 
-    e.PID AS physician_id,
+    o.physician_id,
     per.name AS physician_name,
     COUNT(DISTINCT o.patient_id) AS patients_treated,
     COUNT(o.instruction_code) AS total_orders,
     SUM(i.fee) AS total_instruction_fees
-FROM Physician e
-JOIN Person per ON e.PID = per.PID
-JOIN Orders o ON e.PID = o.physician_id
+FROM Orders o
+JOIN Person per ON o.physician_id = per.PID
 JOIN Instruction i ON o.instruction_code = i.code
-GROUP BY e.PID, per.name
+GROUP BY o.physician_id, per.name
 HAVING COUNT(o.instruction_code) >= 2
 ORDER BY total_instruction_fees DESC;
 
