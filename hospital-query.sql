@@ -75,17 +75,21 @@ WHERE e.PID NOT IN (
   );
   
 -- 7 - Nested Query
--- Finds the ID, name, and assigned room of all patients who currently have an 'Ongoing' diagnosis.
-SELECT 
+-- Finds the ID, name, and assigned room of all patients who have been administered a 'Tablet' medication.
+SELECT
     p.PID AS patient_id,
     per.name AS patient_name,
     p.room_num
 FROM Patient p
 JOIN Person per ON p.PID = per.PID
 WHERE p.PID IN (
-    SELECT PID
-    FROM HealthRecord
-    WHERE status = 'Ongoing'
+    SELECT patient_id
+    FROM Administer
+    WHERE medication_id IN (
+        SELECT medication_id
+        FROM Medication
+        WHERE type = 'Tablet'
+    )
 );
 
 -- 8 - Join Query
@@ -114,7 +118,6 @@ ORDER BY p.room_num, per_pat.name;
 -- 9 - Aggregation Query & Join Query
 -- Calculates the total number of distinct patients and total instruction fees ordered by each physician
 -- filters to show physicians who have ordered at least 2 instructions
--- Aggregation Query & Join Query
 SELECT 
     e.PID AS physician_id,
     per.name AS physician_name,
@@ -149,7 +152,7 @@ WHERE pb.total_invoiced > (
 ORDER BY pb.balance DESC;
 
 -- 11 - Join Query
--- Lists every individual payable item for each patient and whether it is a room, medication, or instruction charge
+-- Lists every individual payable item for each patient
 SELECT 
     per.name AS patient_name,
     pay.payable_id,
@@ -159,8 +162,6 @@ SELECT
 FROM Person per
 JOIN Invoice i ON per.PID = i.PID
 JOIN Payable pay ON pay.account_num = i.account_num AND pay.issue_date = i.issue_date
-LEFT JOIN RoomCharge rc ON pay.payable_id = rc.payable_id
-LEFT JOIN MedCharge mc ON pay.payable_id = mc.payable_id
 ORDER BY per.name, pay.date;
 
 -- 12 - Join Query
