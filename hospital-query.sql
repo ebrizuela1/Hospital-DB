@@ -1,4 +1,5 @@
 -- Queries
+USE hospital;
 
 -- 1 - Aggregate Query
 -- Count how many active patients each physician is currently monitoring.
